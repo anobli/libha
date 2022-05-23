@@ -1,0 +1,13 @@
+package "ha_cli" # don't use package if you're using automake
+version "0.1"   # don't use version if you're using automake
+
+# Options
+option		"turn-on" - "Turn on a device"
+optional	string multiple
+option		"turn-off" - "Turn off a device"
+optional	string multiple
+option		"state" - "Get device state"
+optional	string multiple
+option		"list" - "List device by domain or all"
+optional	string
+		values="all", "climate", "switch", "light", "sensor", "media_player", "binary_sensor", "sun", "zone", "scene", "update", "person"

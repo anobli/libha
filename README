@@ -1,0 +1,8 @@
+# libha: C library to control HomeAssistant
+
+This provides a C library to control A HomeAssistant server.
+This partially implements the rest API and provide some helpers to make it
+easy to use.
+
+In addition, this also provides a command line tool that demonstrate how to use
+the library.
