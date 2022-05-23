@@ -13,7 +13,10 @@ build:
   stage: build
   before_script:
     - apt update && apt -y install make autoconf
+    - apt -y install libjson-c-dev libconfuse-dev libcurl4-openssl-dev
   script:
+    - git clone https://github.com/EMCECS/rest-client-c.git
+    - cd rest-client-c; ./autogen.sh; ./configure; make install
     - aclocal
     - autoconf
     - libtoolize
