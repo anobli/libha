@@ -17,7 +17,7 @@ build:
     - aclocal
     - autoconf
     - libtoolize
-    - automake
+    - automake --add-missing
     - ./configure --enable-ha-cli
     - make
   artifacts:
