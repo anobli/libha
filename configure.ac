@@ -7,7 +7,6 @@ AM_INIT_AUTOMAKE()
 LT_INIT()
 AC_LANG(C)
 AC_CONFIG_SRCDIR([ha.c])
-AC_CONFIG_HEADERS([config.h])
 
 # Checks for programs.
 AC_PROG_CXX
