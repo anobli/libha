@@ -166,6 +166,28 @@ const char *ha_entity_id_to_domain(const char *entity_id)
 	return NULL;
 }
 
+const char *ha_get_entity_attr_str(struct json_object *jobj, const char *attr)
+{
+	struct json_object *attributes_obj;
+	struct json_object *name_obj;
+
+	json_object_object_get_ex(jobj, "attributes", &attributes_obj);
+	json_object_object_get_ex(attributes_obj, attr, &name_obj);
+
+	return json_object_get_string(name_obj);
+}
+
+int ha_get_entity_attr_int(struct json_object *jobj, const char *attr)
+{
+	struct json_object *attributes_obj;
+	struct json_object *name_obj;
+
+	json_object_object_get_ex(jobj, "attributes", &attributes_obj);
+	json_object_object_get_ex(attributes_obj, attr, &name_obj);
+
+	return json_object_get_int(name_obj);
+}
+
 static struct json_object *find_entity(struct json_object *array,
 				const char *entity_id)
 {

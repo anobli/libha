@@ -196,4 +196,20 @@ const char *ha_get_friendly_name(struct json_object *jobj);
  **/
 const char *ha_entity_id_to_domain(const char *entity_id);
 
+/**
+ * \brief get the value of an attribute of the entity
+ * \arg jobj the entity object
+ * \arg attr the name of the attribute to read
+ * \ret the attribute value or NULL in case of error
+ */
+const char *ha_get_entity_attr_str(struct json_object *jobj, const char *attr);
+
+/**
+ * \brief get the integer value of an attribute of the entity
+ * \arg jobj the entity object
+ * \arg attr the name of the attribute to read
+ * \ret the integer value read from attribute
+ */
+int ha_get_entity_attr_int(struct json_object *jobj, const char *attr);
+
 #endif /* __HA_H__ */
