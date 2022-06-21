@@ -166,6 +166,54 @@ const char *ha_entity_id_to_domain(const char *entity_id)
 	return NULL;
 }
 
+const char *ha_get_entity_attr_str(struct json_object *jobj, const char *attr)
+{
+	struct json_object *attributes_obj;
+	struct json_object *name_obj;
+
+	json_object_object_get_ex(jobj, "attributes", &attributes_obj);
+	json_object_object_get_ex(attributes_obj, attr, &name_obj);
+
+	return json_object_get_string(name_obj);
+}
+
+int ha_get_entity_attr_int(struct json_object *jobj, const char *attr)
+{
+	struct json_object *attributes_obj;
+	struct json_object *name_obj;
+
+	json_object_object_get_ex(jobj, "attributes", &attributes_obj);
+	json_object_object_get_ex(attributes_obj, attr, &name_obj);
+
+	return json_object_get_int(name_obj);
+}
+
+char **ha_get_entity_attr_array(struct json_object *jobj, const char *attr,
+				int *count)
+{
+	struct json_object *attributes_obj;
+	struct json_object *array_id_obj;
+	char **array;
+	int arraylen;
+	int i;
+
+	json_object_object_get_ex(jobj, "attributes", &attributes_obj);
+	json_object_object_get_ex(attributes_obj, attr, &array_id_obj);
+
+	arraylen = json_object_array_length(array_id_obj);
+	array = malloc(sizeof(char *) * arraylen);
+	for (i = 0; i < arraylen; i++) {
+		const char *tmp_char;
+		struct json_object *tmp_obj = json_object_array_get_idx(array_id_obj, i);
+		tmp_char = json_object_get_string(tmp_obj);
+		array[i] = malloc(strlen(tmp_char) + 1);
+		strcpy(array[i], tmp_char);
+	}
+
+	*count = arraylen;
+	return array;
+}
+
 static struct json_object *find_entity(struct json_object *array,
 				const char *entity_id)
 {
