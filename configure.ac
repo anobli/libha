@@ -38,8 +38,8 @@ AC_CHECK_HEADERS([unistd.h])
 AC_TYPE_SIZE_T
 
 # Checks for library functions.
-AC_FUNC_MALLOC
-AC_FUNC_REALLOC
+#AC_FUNC_MALLOC
+#AC_FUNC_REALLOC
 AC_CHECK_FUNCS([strchr strdup])
 
 AC_CONFIG_FILES([Makefile])
