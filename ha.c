@@ -157,6 +157,9 @@ const char *ha_entity_id_to_domain(const char *entity_id)
 {
 	int i = 0;
 
+	if (!entity_id)
+		return NULL;
+
 	while (domains[i]) {
 		if (!strncmp(domains[i], entity_id, strlen(domains[i])))
 			return domains[i];
@@ -195,10 +198,16 @@ char **ha_get_entity_attr_array(struct json_object *jobj, const char *attr,
 	struct json_object *array_id_obj;
 	char **array;
 	int arraylen;
+	int ret;
 	int i;
 
+	if (!count)
+		return NULL;
+
 	json_object_object_get_ex(jobj, "attributes", &attributes_obj);
-	json_object_object_get_ex(attributes_obj, attr, &array_id_obj);
+	ret = json_object_object_get_ex(attributes_obj, attr, &array_id_obj);
+	if (!ret)
+		return NULL;
 
 	arraylen = json_object_array_length(array_id_obj);
 	array = malloc(sizeof(char *) * arraylen);
@@ -325,7 +334,7 @@ int ha_service(struct homeassistant *ha, const char *domain,
 	char *body = malloc(128);
 	va_list argp;
 
-	if (!ha)
+	if (!ha || !entity_id)
 		return -EINVAL;
 
 	sprintf(uri, "/services/%s/%s", domain, service);
@@ -496,6 +505,9 @@ struct homeassistant *ha_init(const char *url, int port, const char *token)
 {
 	struct homeassistant *ha;
 	const char *auth_base = "Authorization: Bearer ";
+
+	if (!url || !port || !token)
+		return NULL;
 
 	ha = malloc(sizeof(*ha));
 	if (!ha)
