@@ -1,0 +1,33 @@
+# Setup home assistant docker for libha unit test
+
+Extract the home assistant config made for unit testing purpose
+
+```
+sudo tar xvf ha_config.tar
+```
+
+Run docker and use the test config
+
+```
+docker run -d   --name homeassistant   --privileged   --restart=unless-stopped  \
+	-e TZ=MY_TIME_ZONE   -v $PWD/ha_config:/config   --network=host   \
+	ghcr.io/home-assistant/home-assistant:stable
+```
+
+If needed, login is admin and password is admin.
+ha_client.conf also have a token ready to use with the provided config.
+
+Then, buid the test application
+
+```
+mkdir ../../libha_build
+cd ../../libha_build
+../libha/configure --enables-ha-test
+make
+```
+
+And run it:
+
+```
+./ha_test
+```
