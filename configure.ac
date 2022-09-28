@@ -3,7 +3,7 @@
 
 AC_PREREQ([2.69])
 AC_INIT(libha, 0.1)
-AM_INIT_AUTOMAKE()
+AM_INIT_AUTOMAKE([subdir-objects])
 LT_INIT()
 AC_LANG(C)
 AC_CONFIG_SRCDIR([ha.c])
@@ -26,7 +26,16 @@ AC_ARG_ENABLE([ha-cli],
 esac],[ha-cli=false])
 AM_CONDITIONAL([HA_CLI], [test x$hacli = xtrue])
 
-AS_IF([test x$hacli = xtrue], [
+AC_ARG_ENABLE([ha-tests],
+[  --enable-ha-tests    Build test suite],
+[case "${enableval}" in
+  yes) hatests=true ;;
+  no)  hatests=false ;;
+  *) AC_MSG_ERROR([bad value ${enableval} for --enable-ha-tests]) ;;
+esac],[ha-tests=false])
+AM_CONDITIONAL([HA_TEST], [test x$hatests = xtrue])
+
+AS_IF([test x$hacli = xtrue || test x$hatests = xtrue], [
   AC_CHECK_LIB([confuse], [cfg_getstr],, [AC_MSG_ERROR([Please install libconfuse before configuring.])])
   AC_CHECK_LIB([curl], [curl_global_init],, [AC_MSG_ERROR([Please install curl before configuring.])])
 ])
@@ -45,4 +54,5 @@ AC_CHECK_FUNCS([strchr strdup])
 AC_CONFIG_FILES([Makefile])
 AC_CONFIG_SUBDIRS([libconfuse
                    rest-client-c])
+AC_CONFIG_LINKS([ha_client.conf:test/ha_client.conf])
 AC_OUTPUT
