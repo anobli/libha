@@ -52,7 +52,5 @@ AC_FUNC_REALLOC
 AC_CHECK_FUNCS([strchr strdup])
 
 AC_CONFIG_FILES([Makefile])
-AC_CONFIG_SUBDIRS([libconfuse
-                   rest-client-c])
 AC_CONFIG_LINKS([ha_client.conf:test/ha_client.conf])
 AC_OUTPUT
