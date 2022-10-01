@@ -9,7 +9,7 @@ bin_PROGRAMS =
 if HA_CLI
 bin_PROGRAMS += ha_cli
 ha_cli_SOURCES = cmdline.c cmdline.h ha_cli.c
-ha_cli_LDADD = libha.la
+ha_cli_LDADD = libha.la 
 endif
 
 if HA_TEST
