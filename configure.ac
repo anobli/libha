@@ -16,6 +16,7 @@ AC_PROG_CPP
 # Checks for libraries.
 AC_CHECK_LIB([rest], [RestRequest_init],, [AC_MSG_ERROR([Please install librest before configuring.])])
 AC_CHECK_LIB([json-c], [json_tokener_parse],, [AC_MSG_ERROR([Please install json-c before configuring.])])
+AC_CHECK_LIB([zlog], [zlog_init],, [AC_MSG_ERROR([Please install zlog before configuring.])])
 
 AC_ARG_ENABLE([ha-cli],
 [  --enable-ha-cli    Build homeassistant command line client],
@@ -53,4 +54,5 @@ AC_CHECK_FUNCS([strchr strdup])
 
 AC_CONFIG_FILES([Makefile])
 AC_CONFIG_LINKS([ha_client.conf:test/ha_client.conf])
+AC_CONFIG_LINKS([zlog_ha.conf:test/zlog_ha.conf])
 AC_OUTPUT
