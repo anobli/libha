@@ -23,6 +23,7 @@
 
 #include <rest_client.h>
 #include <json-c/json.h>
+#include <zlog.h>
 
 #include <ha.h>
 
@@ -30,6 +31,8 @@ struct homeassistant {
 	RestClient c;
 	char *token;
 	int loop;
+
+	zlog_category_t *zc;
 };
 
 static const char *domains[] = {
@@ -78,7 +81,7 @@ int ha_check(struct homeassistant *ha)
 	parsed_json = json_tokener_parse(res.body);
 	json_object_object_get_ex(parsed_json, "message", &message);
 	if (!message || strcmp(json_object_get_string(message), expected_message)) {
-		printf ("%s\n", res.body);
+		zlog_error (ha->zc, "%s\n", res.body);
 		ret = -EINVAL;
 	}
 
@@ -305,7 +308,7 @@ static struct json_object *ha_get_states_update(struct homeassistant *ha,
 							    entity_id);
 
 		if (!prev_jobj) {
-			printf ("Adding a new entity: %s\n", entity_id);
+			zlog_debug (ha->zc, "Adding a new entity: %s\n", entity_id);
 			ha_register_entity(ha, cb, jobj);
 			continue;
 		}
@@ -314,7 +317,7 @@ static struct json_object *ha_get_states_update(struct homeassistant *ha,
 		if (!state)
 			continue;
 
-		printf("Updating state of %s\n", entity_id);
+		zlog_debug(ha->zc, "Updating state of %s\n", entity_id);
 		ha_update_entity(ha, cb, jobj);
 	}
 
@@ -501,10 +504,45 @@ err_network:
 	return ha_get_entity_state(jobj);
 }
 
+static int ha_init_logger(struct homeassistant *ha)
+{
+	int ret;
+
+	/*
+	 * Use stdout by default
+	 * Note: During test, we call zlog_init more than once which fails.
+	 *       In this situation, call zlog_reload.
+	 */
+	ret = zlog_init(NULL);
+	if (ret && zlog_reload(NULL)) {
+		printf("Failed to init zlog\n");
+		return ret;
+	}
+	ha->zc = zlog_get_category("libha");
+	if (!ha->zc) {
+		printf("Failed to get category\n");
+		zlog_fini();
+
+		return -ENOENT;
+	}
+
+	/* Try to load a local conf file other wise fallback to system one */
+	ret = zlog_reload("zlog_ha.conf");
+	if (ret) {
+		zlog_debug(ha->zc, "Failed to load zlog_ha.conf, trying /etc/zlog_ha.conf");
+		ret = zlog_reload("/etc/zlog_ha.conf");
+		if (ret)
+			zlog_debug(ha->zc,"Failed to load /etc/zlog_ha.conf, using stdout output");
+	}
+
+	return 0;
+}
+
 struct homeassistant *ha_init(const char *url, int port, const char *token)
 {
 	struct homeassistant *ha;
 	const char *auth_base = "Authorization: Bearer ";
+	int ret;
 
 	if (!url || !port || !token)
 		return NULL;
@@ -513,20 +551,25 @@ struct homeassistant *ha_init(const char *url, int port, const char *token)
 	if (!ha)
 		return NULL;
 
+	curl_global_init(CURL_GLOBAL_DEFAULT);
+	RestClient_init(&ha->c, url, port);
+
+	ret = ha_init_logger(ha);
+	if (ret) {
+		ha_exit(ha);
+		return NULL;
+	}
+
 	ha->loop = 1;
 	ha->token = malloc(strlen(token) + strlen(auth_base) + 1);
 	if (!ha->token) {
-		free(ha);
+		ha_exit(ha);
 		return NULL;
 	}
 	sprintf(ha->token, "%s%s", auth_base, token);
 
-	curl_global_init(CURL_GLOBAL_DEFAULT);
-
-	RestClient_init(&ha->c, url, port);
-
 	if (ha_check(ha)) {
-		printf("Failed to connect to homeassistant\n");
+		zlog_error(ha->zc, "Failed to connect to homeassistant\n");
 		ha_exit(ha);
 		return NULL;
 	}
@@ -547,7 +590,7 @@ void ha_loop(struct homeassistant *ha, long delay, struct ha_callbacks *cb)
 
                 array = ha_get_states_update(ha, old_array, cb);
                 if (array == NULL) {
-                        printf("connection lost!\n");
+                        zlog_error(ha->zc, "connection lost!\n");
                 } else {
                         old_array = array;
                 }
@@ -567,10 +610,11 @@ void ha_exit(struct homeassistant *ha)
 	if (!ha)
 		return;
 
-	RestClient_destroy(&ha->c);
-
+	zlog_fini();
 	free(ha->token);
-	free(ha);
 
+	RestClient_destroy(&ha->c);
 	curl_global_cleanup();
+
+	free(ha);
 }
