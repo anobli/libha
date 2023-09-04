@@ -18,17 +18,29 @@
 #ifndef __HA_H__
 #define __HA_H__
 
-struct homeassistant;
-struct json_object;
+#include <zlog.h>
 
-typedef int (*register_entity_cb)(struct homeassistant *ha,
-				  struct json_object *jobj);
-typedef int (*update_entity_cb)(struct homeassistant *ha,
-				struct json_object *jobj);
+#include <apiClient.h>
+
+#include <model/state.h>
+#include <model/status.h>
+
+struct homeassistant;
+
+
+typedef int (*register_entity_cb)(struct homeassistant *ha, state_t *state);
+typedef int (*update_entity_cb)(struct homeassistant *ha, state_t *state);
 
 struct ha_callbacks {
-	register_entity_cb register_entity;
-	update_entity_cb update_entity;
+	register_entity_cb	register_entity;
+	update_entity_cb	update_entity;
+};
+
+struct homeassistant {
+	apiClient_t *		client;
+	int			loop;
+
+	zlog_category_t *	zc;
 };
 
 /**
@@ -36,7 +48,6 @@ struct ha_callbacks {
  * \arg url the url of homeassistant server to connect to
  * \arg port the to use
  * \arg token the authentication token (please refer to homeassistant documentation for more details)
- * \arg cb TBD
  * \return a pointer to homeassistant or NULL in case of error
  */
 struct homeassistant *ha_init(const char *url, int port, const char *token);
@@ -60,16 +71,16 @@ int ha_check(struct homeassistant *ha);
  * \arg ha pointer to homeassistant
  * \return entities state in json format or NULL in case of error
  */
-char *ha_get_states(struct homeassistant *ha);
+list_t *ha_get_states(struct homeassistant *ha);
+
 /**
  * \brief Get of a entity
  * \arg ha pointer to homeassistant
  * \arg entity_id name of entity
  * \return the entity state or NULL in case of error
  */
-const char *ha_get_state(struct homeassistant *ha, const char *entity_id);
-int ha_set_state(struct homeassistant *ha, const char *entity_id,
-		 const char *state);
+state_t *ha_get_state(struct homeassistant *ha, const char *entity_id);
+
 /**
  * \brief Run a home assistant service
  * \arg ha pointer to homeassistant
@@ -82,80 +93,10 @@ int ha_set_state(struct homeassistant *ha, const char *entity_id,
  *          See ha_climate_set_fan_mode() to have an example.
  * \return 0 or a negative value in case of error
  */
-int ha_service(struct homeassistant *ha, const char *domain,
-	       const char *service, const char *entity_id, int nargs, ...);
-/**
- * \brief Call light.turn_on service
- * \arg ha pointer to homeassistant
- * \arg entity_id name of entity
- * \return 0 or a negative value in case of error
- */
-int ha_light_turn_on(struct homeassistant *ha, const char *entity_id);
-/**
- * \brief Call light.turn_off service
- * \arg ha pointer to homeassistant
- * \arg entity_id name of entity
- * \return 0 or a negative value in case of error
- */
-int ha_light_turn_off(struct homeassistant *ha, const char *entity_id);
-/**
- * \brief Call switch.turn_on service
- * \arg ha pointer to homeassistant
- * \arg entity_id name of entity
- * \return 0 or a negative value in case of error
- */
-int ha_switch_turn_on(struct homeassistant *ha, const char *entity_id);
-/**
- * \brief Call switch.turn_off service
- * \arg ha pointer to homeassistant
- * \arg entity_id name of entity
- * \return 0 or a negative value in case of error
- */
-int ha_switch_turn_off(struct homeassistant *ha, const char *entity_id);
-/**
- * \brief Call climate.turn_on service
- * \arg ha pointer to homeassistant
- * \arg entity_id name of entity
- * \return 0 or a negative value in case of error
- */
-int ha_climate_turn_on(struct homeassistant *ha, const char *entity_id);
-/**
- * \brief Call climate.turn_off service
- * \arg ha pointer to homeassistant
- * \arg entity_id name of entity
- * \return 0 or a negative value in case of error
- */
-int ha_climate_turn_off(struct homeassistant *ha, const char *entity_id);
-/**
- * \brief Call climate.set_fan_mode service
- * \arg ha pointer to homeassistant
- * \arg entity_id name of entity
- * \arg fan_mode the fan mode to set (please refer to homeassistant documentation for more details)
- * \return 0 or a negative value in case of error
- */
-int ha_climate_set_fan_mode(struct homeassistant *ha, const char *entity_id,
-			    const char *fan_mode);
-/**
- * \brief Call climate.set_temperature service
- * \arg ha pointer to homeassistant
- * \arg entity_id name of entity
- * \arg temp the temperature to set
- * \return 0 or a negative value in case of error
- */
-int ha_climate_set_temp(struct homeassistant *ha, const char *entity_id,
-			    const char *temp);
-/**
- * \brief Call climate.set_hvac_mode service
- * \arg ha pointer to homeassistant
- * \arg entity_id name of entity
- * \arg mode the HAVC mode to set (please refer to homeassistant documentation for more details)
- * \return 0 or a negative value in case of error
- */
-int ha_climate_set_hvac_mode(struct homeassistant *ha, const char *entity_id,
-			     const char *mode);
+int ha_service(struct homeassistant *ha, const char *domain, const char *service, const char *entity_id, int nargs, ...);
 
 /**
- * \brief Poll the state of all the entities and invoke callback 
+ * \brief Poll the state of all the entities and invoke callback
  * \arg ha pointer to homeassistant
  * \arg delay delay to before to update state
  * \arg cb pointer to ha_callbacks
@@ -169,57 +110,10 @@ void ha_loop(struct homeassistant *ha, long delay, struct ha_callbacks *cb);
 void ha_stop(struct homeassistant *ha);
 
 /**
- * \brief get the id of the entity
- * \arg jobj the entity object
- * \return the entity id or NULL in case of error
- **/
-const char *ha_get_entity_id(struct json_object *jobj);
-
-/**
- * \brief get the state of the entity
- * \arg jobj the entity object
- * \return the entity state or NULL in case of error
- **/
-const char *ha_get_entity_state(struct json_object *jobj);
-
-/**
- * \brief get the friendly name of the entity
- * \arg jobj the entity object
- * \return the entity friendly name or NULL in case of error
- **/
-const char *ha_get_friendly_name(struct json_object *jobj);
-
-/**
  * \brief get the domain of the entity
  * \arg jobj the entity object
  * \return the entity domain or NULL in case of error
  **/
 const char *ha_entity_id_to_domain(const char *entity_id);
-
-/**
- * \brief get the value of an attribute of the entity
- * \arg jobj the entity object
- * \arg attr the name of the attribute to read
- * \ret the attribute value or NULL in case of error
- */
-const char *ha_get_entity_attr_str(struct json_object *jobj, const char *attr);
-
-/**
- * \brief get the integer value of an attribute of the entity
- * \arg jobj the entity object
- * \arg attr the name of the attribute to read
- * \ret the integer value read from attribute
- */
-int ha_get_entity_attr_int(struct json_object *jobj, const char *attr);
-
-/**
- * \brief get an array of values from an entity's attribute
- * \arg jobj the entity object
- * \arg attr the name of the attribute to read
- * \arg count the number of attribute found in the entity object
- * \ret an array of values or NULL in case of error
- */
-char **ha_get_entity_attr_array(struct json_object *jobj, const char *attr,
-                                int *count);
 
 #endif /* __HA_H__ */

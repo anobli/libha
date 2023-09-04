@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 2.6...3.26)
+project(libha)
 
 include(ExternalProject)
 
@@ -29,21 +30,47 @@ install(
 )
 endif()
 
-project(libha)
+find_package(OpenSSL)
+
+if (OPENSSL_FOUND)
+    message (STATUS "OPENSSL found")
+
+    set(CMAKE_C_FLAGS "-DOPENSSL")
+    if(CMAKE_VERSION VERSION_LESS 3.4)
+        include_directories(${OPENSSL_INCLUDE_DIR})
+        include_directories(${OPENSSL_INCLUDE_DIRS})
+        link_directories(${OPENSSL_LIBRARIES})
+    endif()
+
+    message(STATUS "Using OpenSSL ${OPENSSL_VERSION}")
+else()
+    message (STATUS "OpenSSL Not found.")
+endif()
+
+if( (DEFINED CURL_INCLUDE_DIR) AND (DEFINED CURL_LIBRARIES))
+    include_directories(${CURL_INCLUDE_DIR})
+    set(PLATFORM_LIBRARIES ${PLATFORM_LIBRARIES} ${CURL_LIBRARIES} )
+else()
+    find_package(CURL 7.58.0 REQUIRED)
+    if(CURL_FOUND)
+        include_directories(${CURL_INCLUDE_DIR})
+        set(PLATFORM_LIBRARIES ${PLATFORM_LIBRARIES} ${CURL_LIBRARIES} )
+    else(CURL_FOUND)
+        message(FATAL_ERROR "Could not find the CURL library and development files.")
+    endif()
+endif()
 
 include_directories(
         ${CMAKE_CURRENT_SOURCE_DIR}/src/
         ${CMAKE_CURRENT_BINARY_DIR}/include/
+        ${CMAKE_CURRENT_BINARY_DIR}/generated/
+        ${CMAKE_CURRENT_BINARY_DIR}/generated/include/
 )
 
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 if (LIBHA_TEST)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/test)
-endif()
-
-if(HA_CLI)
-
 endif()
 
 # uninstall target
