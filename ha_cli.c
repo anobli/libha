@@ -27,7 +27,7 @@
 #include <json-c/json.h>
 
 #include <cmdline.h>
-#include <ha.h>
+#include <libha/ha.h>
 
 #define FNAME_MAX_SIZE  (256)
 

@@ -25,7 +25,7 @@
 #include <json-c/json.h>
 #include <zlog.h>
 
-#include <ha.h>
+#include <libha/ha.h>
 
 struct homeassistant {
 	RestClient c;
