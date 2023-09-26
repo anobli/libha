@@ -8,6 +8,7 @@ option(LIBHA_TEST "Build libha tests" OFF)
 option(SYSTEM_ZLOG "Use system zlog" ON)
 
 if (NOT SYSTEM_ZLOG)
+message(WARNING "Not recommended! Always prefer distribution package whenever it is possible!")
 set(ZLOG_INSTALL_DIR ${CMAKE_CURRENT_BINARY_DIR}/zlog/)
 set(ZLOG_LIBDIR ${ZLOG_INSTALL_DIR}/${CMAKE_INSTALL_PREFIX}/lib)
 set(ZLOG_INCDIR ${ZLOG_INSTALL_DIR}/${CMAKE_INSTALL_PREFIX}/include)
@@ -25,7 +26,7 @@ link_directories(${ZLOG_LIBDIR})
 
 install(
     DIRECTORY ${ZLOG_INSTALL_DIR}
-    DESTINATION ${CMAKE_INSTALL_PREFIX}
+    DESTINATION "/"
     USE_SOURCE_PERMISSIONS
 )
 endif()
