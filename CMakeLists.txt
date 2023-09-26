@@ -35,7 +35,7 @@ find_package(OpenSSL)
 if (OPENSSL_FOUND)
     message (STATUS "OPENSSL found")
 
-    set(CMAKE_C_FLAGS "-DOPENSSL")
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DOPENSSL")
     if(CMAKE_VERSION VERSION_LESS 3.4)
         include_directories(${OPENSSL_INCLUDE_DIR})
         include_directories(${OPENSSL_INCLUDE_DIRS})
@@ -61,10 +61,10 @@ else()
 endif()
 
 include_directories(
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/
         ${CMAKE_CURRENT_BINARY_DIR}/include/
-        ${CMAKE_CURRENT_BINARY_DIR}/generated/
-        ${CMAKE_CURRENT_BINARY_DIR}/generated/include/
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/generated/
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/generated/include/
 )
 
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/src)
