@@ -1,0 +1,579 @@
+openapi: 3.0.0
+servers:
+  - url: 'http://homeassistant.local'
+info:
+  description: >-
+    homeassistant rest client
+  version: 1.0.0
+  title: hass_rest_client
+  license:
+    name: Apache-2.0
+    url: 'https://www.apache.org/licenses/LICENSE-2.0.html'
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/:
+    get:
+      summary: Returns a message if the API is up and running.
+      operationId: hassStatus
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/status'
+        '400':
+          description: Invalid status value
+
+  /api/config:
+    get:
+      summary: Returns the current configuration as JSON.
+      operationId: hassConfig
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/config'
+        '400':
+          description: Invalid status value
+
+  /api/events:
+    get:
+      summary: Returns an array of event objects. Each event object contains event name and listener count.
+      operationId: hassEvents
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/event'
+        '400':
+          description: Invalid status value
+
+  /api/services:
+    get:
+      summary: Returns an array of service objects. Each object contains the domain and which services it contains.
+      operationId: hassServices
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/service'
+        '400':
+          description: Invalid status value
+
+  /api/states:
+    get:
+      summary: "Returns an array of state objects. Each state has the following attributes: entity_id, state, last_changed and attributes."
+      operationId: hassStates
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/state'
+        '400':
+          description: Invalid status value
+
+  '/api/states/climate.{entity_id}':
+    get:
+      summary: Returns a state object for specified entity_id. Returns 404 if not found.
+      operationId: hassClimateState
+      parameters:
+        - name: entity_id
+          in: path
+          description: entity ID
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/climate_state'
+        '400':
+          description: Invalid status value
+        '404':
+          description: Not found
+
+  '/api/states/{entity_id}':
+    get:
+      summary: Returns a state object for specified entity_id. Returns 404 if not found.
+      operationId: hassState
+      parameters:
+        - name: entity_id
+          in: path
+          description: entity ID
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/state'
+        '400':
+          description: Invalid status value
+        '404':
+          description: Not found
+
+  /api/error_log:
+    get:
+      summary: Retrieve all errors logged during the current session of Home Assistant as a plaintext response.
+      operationId: get_error_log
+      responses:
+        '200':
+          description: successful operation
+          content:
+            plain/text:
+              schema:
+                type: string
+
+  '/api/services/{domain}/{service}':
+    post:
+      summary: Calls a service within a specific domain. Will return when the service has been executed or after 10 seconds, whichever comes first.
+      operationId: services
+      parameters:
+        - name: domain
+          in: path
+          description: domain
+          required: true
+          schema:
+            type: string
+        - name: service
+          in: path
+          description: service
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: '#/components/requestBodies/service'
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/state'
+
+  /api/services/climate/turn_on:
+    post:
+      summary: Turn climate device on. This is only supported if the climate device supports being turned off.
+      operationId: climate.turn_on
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                entity_id:
+                  type: string
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/climate_state'
+
+  /api/services/climate/turn_off:
+    post:
+      summary: Turn climate device off. This is only supported if the climate device has the HVAC mode off.
+      operationId: climate.turn_off
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                entity_id:
+                  type: string
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/climate_state'
+
+  /api/services/climate/set_humidity:
+    post:
+      summary: Set target humidity of climate device
+      operationId: climate.set_humidity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                entity_id:
+                  type: string
+                humidity:
+                  type: integer
+                  format: uint32
+              required:
+                - humidity
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/climate_state'
+
+  /api/services/climate/set_fan_mode:
+    post:
+      summary: Set target humidity of climate device
+      operationId: climate.set_fan_mode
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                entity_id:
+                  type: string
+                fan_mode:
+                  type: string
+              required:
+                - fan_mode
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/climate_state'
+
+  /api/services/climate/set_temperature:
+    post:
+      summary: Set target temperature of climate device
+      operationId: climate.set_temperature
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                entity_id:
+                  type: string
+                temperature:
+                  type: integer
+                  format: int32
+                target_temp_high:
+                  type: integer
+                  format: int32
+                target_temp_low:
+                  type: integer
+                  format: int32
+                # should be enum
+                hvac_mode:
+                  type: string
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/climate_state'
+
+  /api/services/climate/set_hvac_mode:
+    post:
+      summary: Set climate device’s HVAC mode
+      operationId: climate.set_hvac_mode
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                entity_id:
+                  type: string
+                # should be enum
+                hvac_mode:
+                  type: string
+              required:
+                - hvac_mode
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/climate_state'
+
+  /api/services/climate/set_swing_mode:
+    post:
+      summary: Set swing operation mode for climate device
+      operationId: climate.set_swing_mode
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                entity_id:
+                  type: string
+                # FIXME: not sure about the type
+                swing_mode:
+                  type: string
+              required:
+                - swing_mode
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/climate_state'
+
+  /api/services/climate/set_aux_heat:
+    post:
+      summary: Turn auxiliary heater on/off for climate device
+      operationId: climate.set_aux_heat
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                entity_id:
+                  type: string
+                # FIXME: not sure about the type
+                aux_heat:
+                  type: boolean
+              required:
+                - aux_heat
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/climate_state'
+
+  /api/services/climate/set_preset_mode:
+    post:
+      summary: Set preset mode for climate device.
+      operationId: climate.set_preset_mode
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                entity_id:
+                  type: string
+                # FIXME: not sure about the type
+                preset_mode:
+                  type: string
+              required:
+                - preset_mode
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/climate_state'
+components:
+  securitySchemes:
+    bearerAuth:
+      bearerFormat: token
+      scheme: bearer
+      type: http
+  requestBodies:
+    state:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/state'
+    service:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              entity_id:
+                type: string
+  schemas:
+    status:
+      type: object
+      properties:
+        message:
+          type: string
+    config:
+      title: hass config
+      description: hass configuration
+      type: object
+      properties:
+        components:
+          type: array
+          items:
+            type: string
+        config_dir:
+          type: string
+        elevation:
+          type: integer
+          format: uint32
+        latitude:
+          type: integer
+          format: float
+        location_name:
+          type: string
+        longitude:
+          type: integer
+          format: float
+        time_zone:
+          type: string
+        unit_system:
+          $ref: '#/components/schemas/unit_system'
+        version:
+          type: string
+        whitelist_external_dirs:
+          type: array
+          items:
+            type: string
+    unit_system:
+      title: Unit System
+      type: object
+      properties:
+        length:
+          type: string
+        mass:
+          type: string
+        temperature:
+          type: string
+        volume:
+          type: string
+    event:
+      title: Event
+      type: object
+      properties:
+        event:
+          type: string
+        listener_count:
+          type: integer
+          format: uint32
+    service:
+      title: Service
+      type: object
+      properties:
+        domain:
+          type: string
+        services:
+          type: array
+          items:
+            type: string
+    state:
+      title: State
+      type: object
+      properties:
+        entity_id:
+          type: string
+        state:
+          type: string
+        attributes:
+          $ref: '#/components/schemas/attribute'
+        message:
+          type: string
+      required:
+        - entity_id
+        - state
+      additionalProperties:
+        type: string
+
+    attribute:
+      title: Attribute
+      type: object
+      properties:
+        friendly_name:
+          type: string
+      required:
+        - friendly_name
+
+    climate_attribute:
+      title: Climate attribute
+      type: object
+      allOf:
+        - $ref: '#/components/schemas/attribute'
+        - properties:
+            hvac_modes:
+              type: array
+              items:
+                type: string
+            min_temp:
+              type: integer
+              format: int32
+            max_temp:
+              type: integer
+              format: int32
+            current_temperature:
+              type: integer
+              format: int32
+            temperature:
+              type: integer
+              format: int32
+            fan_mode:
+              type: string
+            fan_modes:
+              # TODO: use enum
+              type: array
+              items:
+                type: string
+            target_temp_step:
+              type: integer
+              format: float
+            hvac_action:
+              type: string
+            supported_features:
+              # TODO: is it really an integer ?
+              type: integer
+
+    climate_state:
+      title: Cilmate State
+      type: object
+      allOf:
+        - $ref: '#/components/schemas/state'
+        - properties:
+            attributes:
+              $ref: '#/components/schemas/climate_attribute'

@@ -4,24 +4,13 @@ build:
   stage: build
   before_script:
     - apt update
-    - apt -y install build-essential automake autoconf libtool git pkg-config
-    - apt -y install libjson-c-dev libconfuse-dev libcurl4-openssl-dev
+    - apt -y install build-essential cmake git pkg-config
+    - apt -y install libjson-c-dev libconfuse-dev libcurl4-openssl-dev default-jre
   script:
-    - git clone https://github.com/anobli/rest-client-c.git
-    - cd rest-client-c
-    - ./autogen.sh
-    - ./configure
-    - make install
-    - cd ../
     - git submodule update --init
-    - ln -s /usr/share/automake-*/install-sh install-sh
-    - aclocal
-    - autoconf
-    - libtoolize
-    - automake --add-missing
     - mkdir build/
     - cd build
-    - ../configure --enable-ha-cli --enable-ha-tests
+    - cmake -DLIBHA_TEST=ON -DHA_CLI=ON -DSYSTEM_ZLOG=OFF ..
     - make
   artifacts:
     name: "$CI_COMMIT_REF_NAME"
