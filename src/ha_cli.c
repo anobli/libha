@@ -24,7 +24,6 @@
 #include <unistd.h>
 
 #include <confuse.h>
-#include <json-c/json.h>
 
 #include <cmdline.h>
 #include <ha.h>
